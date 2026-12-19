@@ -303,6 +303,7 @@ This copy is based on upstream v0.12.1 and adds:
 
 - **`filename`** on `generate_image`: a base name for the saved file. Existing files are never overwritten; a clash becomes `name-v2`.
 - **Generation caps**: `IMAGENATE_MAX_PER_HOUR` (default 20) and `IMAGENATE_MAX_PER_DAY` (default 100) limit image and video requests in a rolling window, so a looping agent stops early. `0` means unlimited. Counts are kept in memory and reset when the server restarts.
+- **Cost estimates**: each `generate_image` result includes a `cost` block with this image's estimated price, the month-to-date total and the token counts. Estimates come from the token counts Gemini returns and the price table in `src/cost.ts` (checked 2026-12-19 against the Gemini pricing page). Totals are kept in `.imagenate-costs.jsonl` in the output folder. Only Google image models are priced; videos and other providers aren't. Gemini has no API for your real balance, so check the billing page for actual spend.
 
 ## Security
 

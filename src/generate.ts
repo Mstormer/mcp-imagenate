@@ -11,7 +11,7 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import type { ImageRegistry } from "./providers/registry.js";
-import type { Background } from "./providers/types.js";
+import type { Background, TokenUsage } from "./providers/types.js";
 import { MAX_INPUT_IMAGE_SIZE, resolveInputImagePath, resolveOutputDir } from "./sandbox.js";
 
 /** Output MIME -> file extension. Anything unlisted is saved as .png. */
@@ -98,6 +98,8 @@ export interface GenerateImageOutcome {
   savedFiles: string[];
   /** Text returned alongside the image (Google models in image_and_text mode). */
   description?: string;
+  /** Billed token counts, when the provider reports them. */
+  usage?: TokenUsage;
   settings: {
     resolution: Resolution;
     aspectRatio: AspectRatio;
@@ -246,6 +248,9 @@ export async function generateImageToDisk(
   };
   if (result.description) {
     outcome.description = result.description;
+  }
+  if (result.usage) {
+    outcome.usage = result.usage;
   }
   return outcome;
 }

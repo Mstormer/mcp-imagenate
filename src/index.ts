@@ -18,6 +18,7 @@ import { createRegistry, keysFromEnv } from "./providers/registry.js";
 import { createVideoRegistry } from "./providers/video-registry.js";
 import { getDefaultOutputBaseDir } from "./sandbox.js";
 import { createRateLimiter, limitsFromEnv } from "./limits.js";
+import { createLedger, estimateCost, formatUSD, PRICES_CHECKED } from "./cost.js";
 
 // ─── Environment ─────────────────────────────────────────────────────────────
 
@@ -52,6 +53,10 @@ console.error(
   `Generation caps: ${limits.maxPerHour || "unlimited"}/hour, ${limits.maxPerDay || "unlimited"}/day ` +
     "(IMAGENATE_MAX_PER_HOUR / IMAGENATE_MAX_PER_DAY; 0 = unlimited)",
 );
+
+// Cost ledger: one JSON line per image generation, kept beside the images so
+// the month-to-date estimate survives restarts.
+const ledger = createLedger(path.join(outputBaseDir, ".imagenate-costs.jsonl"));
 
 const availableModels = registry.models;
 // Non-null: guarded by the models.length check above.
@@ -200,6 +205,24 @@ server.registerTool(
     if (outcome.description) {
       response.description = outcome.description;
     }
+
+    const estimated = outcome.usage ? estimateCost(outcome.model, outcome.usage) : undefined;
+    ledger.record({
+      time: new Date().toISOString(),
+      model: outcome.model,
+      estimatedUSD: estimated ?? null,
+      ...(outcome.usage ? { usage: outcome.usage } : {}),
+      files: outcome.savedFiles,
+    });
+    const month = ledger.monthToDate();
+    response.cost = {
+      thisImage: estimated === undefined ? "unknown (no price or token counts for this model)" : formatUSD(estimated),
+      monthToDate: formatUSD(month.estimatedUSD),
+      generationsThisMonth: month.generations,
+      ...(month.unpriced > 0 ? { unpricedThisMonth: month.unpriced } : {}),
+      ...(outcome.usage ? { tokens: outcome.usage } : {}),
+      note: `Estimate from token counts and prices checked ${PRICES_CHECKED}; image generations only, not video. Your Gemini billing page has the real figure.`,
+    };
 
     return {
       content: [

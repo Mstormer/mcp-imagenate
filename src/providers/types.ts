@@ -17,10 +17,20 @@ export interface GenerateParams {
   inputImageMimeTypes?: string[];
 }
 
+/** Billed token counts for one request, as the provider reported them. */
+export interface TokenUsage {
+  inputTokens: number;
+  textOutputTokens: number;
+  imageOutputTokens: number;
+  thinkingTokens: number;
+}
+
 export interface GenerateResult {
   images: Buffer[];
   mimeType: string;
   description?: string;
+  /** Token counts, when the provider reports them (Google does). */
+  usage?: TokenUsage;
 }
 
 export type ProviderFn = (params: GenerateParams) => Promise<GenerateResult>;

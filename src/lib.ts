@@ -74,3 +74,16 @@ export {
   type RateLimiter,
   type RateLimits,
 } from "./limits.js";
+
+export {
+  createLedger,
+  estimateCost,
+  formatUSD,
+  PRICES,
+  PRICES_CHECKED,
+  type CostLedger,
+  type LedgerEntry,
+  type TokenPrices,
+} from "./cost.js";
+
+export type { TokenUsage } from "./providers/types.js";

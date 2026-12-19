@@ -1,6 +1,35 @@
 import { Background as GoogleBackground, GoogleGenAI } from "@google/genai";
 import type { GenerateContentConfig } from "@google/genai";
-import type { GenerateParams, GenerateResult, ProviderRegistration } from "./types.js";
+import type { GenerateContentResponseUsageMetadata } from "@google/genai";
+import type { GenerateParams, GenerateResult, ProviderRegistration, TokenUsage } from "./types.js";
+
+/**
+ * Split Gemini's usage metadata into the buckets it is billed by. When the
+ * per-modality breakdown is missing, all candidate tokens count as image
+ * output: the most expensive reading, so estimates err high, not low.
+ */
+export function tokenUsageFrom(
+  meta: GenerateContentResponseUsageMetadata | undefined,
+): TokenUsage | undefined {
+  if (!meta) return undefined;
+  let imageOutputTokens = 0;
+  let textOutputTokens = 0;
+  const details = meta.candidatesTokensDetails ?? [];
+  if (details.length > 0) {
+    for (const d of details) {
+      if (d.modality === "IMAGE") imageOutputTokens += d.tokenCount ?? 0;
+      else textOutputTokens += d.tokenCount ?? 0;
+    }
+  } else {
+    imageOutputTokens = meta.candidatesTokenCount ?? 0;
+  }
+  return {
+    inputTokens: meta.promptTokenCount ?? 0,
+    textOutputTokens,
+    imageOutputTokens,
+    thinkingTokens: meta.thoughtsTokenCount ?? 0,
+  };
+}
 
 type ContentPart =
   | { text: string }
@@ -108,10 +137,12 @@ export function createGoogleProvider(apiKey: string): ProviderRegistration {
       throw new Error("No images were returned by the model");
     }
 
+    const usage = tokenUsageFrom(response.usageMetadata);
     return {
       images,
       mimeType,
       description: description?.trim(),
+      ...(usage ? { usage } : {}),
     };
   };
 
