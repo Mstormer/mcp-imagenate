@@ -17,6 +17,7 @@ import {
 import { createRegistry, keysFromEnv } from "./providers/registry.js";
 import { createVideoRegistry } from "./providers/video-registry.js";
 import { getDefaultOutputBaseDir } from "./sandbox.js";
+import { createRateLimiter, limitsFromEnv } from "./limits.js";
 
 // ─── Environment ─────────────────────────────────────────────────────────────
 
@@ -42,6 +43,15 @@ if (registry.models.length === 0) {
   );
   process.exit(1);
 }
+
+// ─── Request caps (stop runaway agent loops before they burn the budget) ─────
+
+const limits = limitsFromEnv();
+const limiter = createRateLimiter(limits);
+console.error(
+  `Generation caps: ${limits.maxPerHour || "unlimited"}/hour, ${limits.maxPerDay || "unlimited"}/day ` +
+    "(IMAGENATE_MAX_PER_HOUR / IMAGENATE_MAX_PER_DAY; 0 = unlimited)",
+);
 
 const availableModels = registry.models;
 // Non-null: guarded by the models.length check above.
@@ -124,6 +134,16 @@ const GenerateImageSchema = {
         "Supported by Google models, OpenAI gpt-image models (uses the images.edit endpoint) " +
         "and Reve (sent as v2 references).",
     ),
+
+  filename: z
+    .string()
+    .min(1)
+    .max(200)
+    .optional()
+    .describe(
+      "Base name for the saved file, without extension (e.g. 'hero-banner'). " +
+        "Existing files are never overwritten: a clash becomes hero-banner-v2. Omit for a timestamped name.",
+    ),
 };
 
 // ─── Server ──────────────────────────────────────────────────────────────────
@@ -154,7 +174,9 @@ server.registerTool(
     outputDir,
     thinking,
     inputImages,
+    filename,
   }) => {
+    limiter.take();
     const outcome = await generateImageToDisk({
       registry,
       prompt,
@@ -167,6 +189,7 @@ server.registerTool(
       outputDir,
       outputBaseDir,
       inputImages,
+      filename,
     });
 
     const response: Record<string, unknown> = {
@@ -284,6 +307,7 @@ if (videoRegistry.models.length > 0) {
       inputImages,
       previousInteractionId,
     }) => {
+      limiter.take();
       const outcome = await generateVideoToDisk({
         registry: videoRegistry,
         prompt,

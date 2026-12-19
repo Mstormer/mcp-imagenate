@@ -17,6 +17,7 @@ export {
 
 export {
   generateImageToDisk,
+  sanitizeFilename,
   ASPECT_RATIOS,
   BACKGROUNDS,
   RESOLUTIONS,
@@ -66,3 +67,10 @@ export type {
   VideoProviderRegistration,
   VideoResolution,
 } from "./providers/video-types.js";
+
+export {
+  createRateLimiter,
+  limitsFromEnv,
+  type RateLimiter,
+  type RateLimits,
+} from "./limits.js";

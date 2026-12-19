@@ -297,6 +297,13 @@ process. To read keys from the conventional environment variables anyway, use th
 | `generateVideoToDisk(options)` | Generate a clip and write it to disk |
 | `resolveOutputDir` / `resolveInputImagePath` | Path sandboxing helpers (opt-in) |
 
+## Personal fork changes
+
+This copy is based on upstream v0.12.1 and adds:
+
+- **`filename`** on `generate_image`: a base name for the saved file. Existing files are never overwritten; a clash becomes `name-v2`.
+- **Generation caps**: `IMAGENATE_MAX_PER_HOUR` (default 20) and `IMAGENATE_MAX_PER_DAY` (default 100) limit image and video requests in a rolling window, so a looping agent stops early. `0` means unlimited. Counts are kept in memory and reset when the server restarts.
+
 ## Security
 
 - **Path sandboxing**: When `NANO_BANANA_OUTPUT_DIR` is set, both output and input image paths are sandboxed within this directory. Symlinks that resolve outside the sandbox are rejected. For library embedders this is opt-in via `outputBaseDir`, since the host usually controls which paths reach the call.

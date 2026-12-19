@@ -83,6 +83,12 @@ export interface GenerateImageOptions {
   outputBaseDir?: string | null;
   /** Paths of images to send alongside the prompt. */
   inputImages?: string[];
+  /**
+   * Base name for the saved file(s), without extension (e.g. "hero-banner").
+   * Existing files are never overwritten: a clash gets a -v2, -v3… suffix.
+   * Omit for a timestamped name.
+   */
+  filename?: string;
 }
 
 export interface GenerateImageOutcome {
@@ -160,9 +166,12 @@ export async function generateImageToDisk(
     outputDir = ".",
     outputBaseDir = null,
     inputImages,
+    filename,
   } = options;
 
   const resolvedDir = resolveOutputDir(outputDir, outputBaseDir);
+  // Validate before paying for a generation.
+  const baseName = filename === undefined ? undefined : sanitizeFilename(filename);
 
   // Resolve model -> provider first: the provider's input-image limit has to be
   // enforced before anything is read, or a caller could exhaust memory with a
@@ -218,12 +227,16 @@ export async function generateImageToDisk(
   const savedFiles: string[] = [];
   const ext = MIME_TO_EXT[result.mimeType] ?? "png";
 
-  for (const imageBuffer of result.images) {
-    const uid = crypto.randomUUID().slice(0, 8);
-    const filename = `${Date.now()}-${uid}.${ext}`;
-    const filePath = path.join(resolvedDir, filename);
-    await fs.promises.writeFile(filePath, imageBuffer);
-    savedFiles.push(filePath);
+  for (const [index, imageBuffer] of result.images.entries()) {
+    if (baseName === undefined) {
+      const uid = crypto.randomUUID().slice(0, 8);
+      const filePath = path.join(resolvedDir, `${Date.now()}-${uid}.${ext}`);
+      await fs.promises.writeFile(filePath, imageBuffer);
+      savedFiles.push(filePath);
+    } else {
+      const stem = index === 0 ? baseName : `${baseName}-${index + 1}`;
+      savedFiles.push(await writeUnique(resolvedDir, stem, ext, imageBuffer));
+    }
   }
 
   const outcome: GenerateImageOutcome = {
@@ -235,4 +248,45 @@ export async function generateImageToDisk(
     outcome.description = result.description;
   }
   return outcome;
+}
+
+/**
+ * Reduce a requested name to a safe base name: no directories, no extension,
+ * only letters, digits, dot, dash and underscore. Throws when nothing usable
+ * is left.
+ */
+export function sanitizeFilename(requested: string): string {
+  const base = path.basename(requested.trim());
+  const stem = base.slice(0, base.length - path.extname(base).length) || base;
+  const cleaned = stem
+    .replace(/[^A-Za-z0-9._-]+/g, "-")
+    .replace(/^[.-]+|[.-]+$/g, "")
+    .slice(0, 100);
+  if (!cleaned) {
+    throw new Error(
+      `filename "${requested}" has no usable characters; use letters, digits, dash or underscore.`,
+    );
+  }
+  return cleaned;
+}
+
+/** Write without overwriting: stem.ext, then stem-v2.ext, stem-v3.ext… */
+async function writeUnique(
+  dir: string,
+  stem: string,
+  ext: string,
+  data: Buffer,
+): Promise<string> {
+  for (let version = 1; version < 10_000; version++) {
+    const name = version === 1 ? `${stem}.${ext}` : `${stem}-v${version}.${ext}`;
+    const filePath = path.join(dir, name);
+    try {
+      // "wx" fails if the file exists, so two writers can't clobber each other.
+      await fs.promises.writeFile(filePath, data, { flag: "wx" });
+      return filePath;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
+    }
+  }
+  throw new Error(`Could not find a free filename for "${stem}" in ${dir}`);
 }
