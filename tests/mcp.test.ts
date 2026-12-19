@@ -37,14 +37,14 @@ it("publishes Zod tool schemas and validates inputs through MCP", { timeout: 10_
       if (tool.name === "generate_video") {
         assert.equal(properties.durationSeconds.maximum, 15);
         assert.equal(properties.model.default, "gemini-omni-1.2-flash");
-        assert.match(String(properties.durationSeconds.description), /gemini-omni-1\.1-flash: 10s/);
+        assert.doesNotMatch(String(properties.durationSeconds.description), /gemini-omni-1\.1-flash/);
         assert.match(String(properties.durationSeconds.description), /gemini-omni-1\.2-flash: 15s/);
         const result = await client.callTool({
           name: tool.name,
-          arguments: { prompt: "test", model: "gemini-omni-1.1-flash", durationSeconds: 12 },
+          arguments: { prompt: "test", model: "gemini-omni-1.2-flash", durationSeconds: 16 },
         });
         assert.equal(result.isError, true);
-        assert.match(JSON.stringify(result.content), /3–10 whole seconds/);
+        assert.match(JSON.stringify(result.content), /validation|invalid|15/i);
       }
 
       // These requests must fail before any provider can make a network call.

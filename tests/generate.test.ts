@@ -421,7 +421,7 @@ describe("generateImageToDisk", () => {
 
   it("allows NB3 transparency and 8K and rejects both for other models before generation", async () => {
     const { createRegistry } = await import("../src/providers/registry.js");
-    const base = createRegistry({ google: "test" });
+    const base = createRegistry({ google: "test", flux: "test" });
     let calls = 0;
     const registry: ImageRegistry = {
       ...base,
@@ -432,8 +432,8 @@ describe("generateImageToDisk", () => {
     const result = await generateImageToDisk({ registry, model: "nano-banana-3", prompt: "cat", outputDir: tmpDir, resolution: "8K", background: "transparent" });
     assert.match(result.savedFiles[0], /\.jpg$/);
     assert.equal(calls, 1);
-    await assert.rejects(() => generateImageToDisk({ registry, model: "nano-banana-2", prompt: "cat", outputDir: tmpDir, background: "transparent" }), /cannot return a transparent background/);
-    await assert.rejects(() => generateImageToDisk({ registry, model: "nano-banana-2", prompt: "cat", outputDir: tmpDir, resolution: "8K" }), /does not support 8K/);
+    await assert.rejects(() => generateImageToDisk({ registry, model: "flux-2-pro", prompt: "cat", outputDir: tmpDir, background: "transparent" }), /cannot return a transparent background/);
+    await assert.rejects(() => generateImageToDisk({ registry, model: "flux-2-pro", prompt: "cat", outputDir: tmpDir, resolution: "8K" }), /does not support 8K/);
     assert.equal(calls, 1);
     await assert.rejects(() => generateImageToDisk({ registry, model: "nano-banana-3", prompt: "cat", outputDir: tmpDir, inputImages: Array(15).fill("/missing.png") }), /at most 14/);
   });

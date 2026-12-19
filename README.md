@@ -12,10 +12,9 @@ An MCP server for image generation using multiple providers: **Google Gemini**, 
 
 | Name              | Model ID                         | Best for                                  |
 | ----------------- | -------------------------------- | ----------------------------------------- |
-| `nano-banana-2`   | `gemini-3.1-flash-image-preview` | Fast, high-volume generation              |
-| `nano-banana-2.1` | `gemini-nano-banana-2.1`         | Successor to Nano Banana 2 (1K/2K/4K only) |
 | `nano-banana-3`   | `gemini-nano-banana-3`           | 8K and native transparent backgrounds    |
-| `nano-banana-pro` | `gemini-3-pro-image-preview`     | Highest quality output                    |
+
+This fork offers only Nano Banana 3. The older Gemini image models (Nano Banana 2, 2.1 and Pro) cost the same or more per image and do less, so they are not offered.
 
 Nano Banana 3 accepts up to 14 reference images and supports 1K, 2K, 4K and 8K. Standard image prices are approximately $0.0336, $0.0504, $0.113 and $0.3402 respectively. Default output is JPEG; transparent output is PNG.
 
@@ -24,7 +23,6 @@ Nano Banana 3 accepts up to 14 reference images and supports 1K, 2K, 4K and 8K. 
 | Name         | Model ID               | Best for                                   |
 | ------------ | ---------------------- | ------------------------------------------ |
 | `gemini-omni-1.2-flash` | `gemini-omni-1.2-flash` | The default here; 3–15 s clips with audio, about $0.07/s at 720p (30% less than 1.1) |
-| `gemini-omni-1.1-flash` | `gemini-omni-1.1-flash` | Previous generation; 3–10 s clips with audio, legible on-screen text |
 
 Uses the same `GEMINI_API_KEY`. Exposed through a separate `generate_video` tool —
 see [Tool: `generate_video`](#tool-generate_video).
@@ -189,7 +187,7 @@ Returns a JSON object:
 
 ```json
 {
-  "model": "gemini-3.1-flash-image-preview",
+  "model": "gemini-nano-banana-3",
   "savedFiles": ["/path/to/image-1.png"],
   "settings": {
     "resolution": "1K",
@@ -213,7 +211,7 @@ saves it as an mp4.
 | Parameter               | Type                                          | Default        | Description                                                                                       |
 | ----------------------- | --------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------- |
 | `prompt`                | `string` (1-32,000 chars)                     | -              | Subject, motion, camera, and any on-screen text spelled out exactly                               |
-| `model`                 | `"gemini-omni-1.2-flash"` \| `"gemini-omni-1.1-flash"` | `"gemini-omni-1.2-flash"` | Video model to use                                                                                |
+| `model`                 | `"gemini-omni-1.2-flash"` | `"gemini-omni-1.2-flash"` | Video model to use                                                                                |
 | `durationSeconds`       | integer `3`–`15`                              | `5`            | Clip length (up to `10` for 1.1). Cost scales with the second, and so does generation time (roughly 1 min for 5 s, 2 min for 10 s) |
 | `resolution`            | `"360p"` \| `"720p"` \| `"1080p"` \| `"4k"` | `"720p"`       | Playback resolution. `360p` is the cheapest and fastest; `1080p` and `4k` are upscaled from 720p |
 | `aspectRatio`           | `"16:9"` \| `"9:16"`                          | `"16:9"`       | Landscape or portrait                                                                             |
@@ -303,6 +301,7 @@ This copy is based on upstream v0.12.1 and adds:
 
 - **`filename`** on `generate_image`: a base name for the saved file. Existing files are never overwritten; a clash becomes `name-v2`.
 - **Generation caps**: `IMAGENATE_MAX_PER_HOUR` (default 20) and `IMAGENATE_MAX_PER_DAY` (default 100) limit image and video requests in a rolling window, so a looping agent stops early. `0` means unlimited. Counts are kept in memory and reset when the server restarts.
+- **Fewer, newer models**: older Gemini image models (nano-banana-2, 2.1, pro) and the older Omni 1.1 video model are removed, since each costs the same as or more than its newer replacement. `nano-banana-3` is the Google default.
 - **Cost estimates**: each `generate_image` result includes a `cost` block with this image's estimated price, the month-to-date total and the token counts. Estimates come from the token counts Gemini returns and the price table in `src/cost.ts` (checked 2026-12-19 against the Gemini pricing page). Totals are kept in `.imagenate-costs.jsonl` in the output folder. Only Google image models are priced; videos and other providers aren't. Gemini has no API for your real balance, so check the billing page for actual spend.
 
 ## Security

@@ -48,8 +48,7 @@ export interface ImageRegistry {
  *
  * Deliberately just the one entry: picking a "better" fallback per provider
  * would silently change cost and latency for anyone who omits `model`. A
- * Google-only setup must keep defaulting to nano-banana-2, not to the slower
- * and pricier nano-banana-pro.
+ * Google-only setup defaults to nano-banana-3, its only image model.
  */
 const DEFAULT_MODEL_PREFERENCE = ["gpt-image-2.6-sunburst"];
 

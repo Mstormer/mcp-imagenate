@@ -7,12 +7,7 @@ describe("provider creation", () => {
   it("createGoogleProvider returns expected model names", async () => {
     const { createGoogleProvider } = await import("../src/providers/google.js");
     const provider = createGoogleProvider("test-key");
-    assert.deepEqual(Object.keys(provider.models), [
-      "nano-banana-2",
-      "nano-banana-2.1",
-      "nano-banana-3",
-      "nano-banana-pro",
-    ]);
+    assert.deepEqual(Object.keys(provider.models), ["nano-banana-3"]);
     assert.equal(typeof provider.generate, "function");
   });
 
@@ -73,8 +68,8 @@ describe("createRegistry", () => {
   it("resolves a friendly name to its provider model id", () => {
     const registry = createRegistry({ google: "k" });
     assert.equal(
-      registry.resolve("nano-banana-pro").modelId,
-      "gemini-3-pro-image-preview",
+      registry.resolve("nano-banana-3").modelId,
+      "gemini-nano-banana-3",
     );
   });
 
@@ -124,18 +119,18 @@ describe("createRegistry", () => {
     assert.equal(supports({ openai: "k" }, "gpt-image-2.6-sunburst"), true);
     assert.equal(supports({ openai: "k" }, "gpt-image-2.5-flare"), true);
     assert.equal(supports({ openai: "k" }, "gpt-image-2.5-sunburst"), true);
-    assert.equal(supports({ google: "k" }, "nano-banana-2"), undefined);
-    assert.equal(supports({ google: "k" }, "nano-banana-2.1"), undefined);
-    assert.equal(supports({ google: "k" }, "nano-banana-pro"), undefined);
+    assert.equal(supports({ google: "k" }, "nano-banana-3"), true);
     assert.equal(supports({ flux: "k" }, "flux-2-pro"), undefined);
     assert.equal(supports({ reve: "k" }, "reve-image"), undefined);
   });
 
-  it("keeps a Google-only setup defaulting to the cheaper nano-banana-2", () => {
-    // Changing this would silently move existing users onto a slower, pricier
-    // model whenever they omit `model`.
+  it("offers only nano-banana-3 for Google and defaults to it", () => {
+    // Older Google image models cost the same or more, so they are not offered.
     const registry = createRegistry({ google: "k", flux: "k" });
-    assert.equal(registry.defaultModel, "nano-banana-2");
+    assert.equal(registry.defaultModel, "nano-banana-3");
+    for (const old of ["nano-banana-2", "nano-banana-2.1", "nano-banana-pro"]) {
+      assert.throws(() => registry.resolve(old), /Unknown model/);
+    }
   });
 
   it("falls back to registration order outside the preference list", () => {
@@ -208,12 +203,11 @@ describe("keysFromEnv", () => {
   });
 });
 
-it("exposes NB3 capabilities without changing other Google models", () => {
+it("exposes NB3 capabilities", () => {
   const registry = createRegistry({ google: "k" });
   const nb3 = registry.resolve("nano-banana-3");
   assert.equal(nb3.modelId, "gemini-nano-banana-3");
   assert.equal(nb3.supportsTransparentBackground, true);
   assert.equal(nb3.supports8K, true);
   assert.equal(nb3.maxInputImages, 14);
-  assert.equal(registry.resolve("nano-banana-2").supports8K, undefined);
 });

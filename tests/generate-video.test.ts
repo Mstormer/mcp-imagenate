@@ -115,7 +115,7 @@ describe("generateVideoToDisk", () => {
     await run("gemini-omni-1.2-flash", 15);
     assert.equal(calls, 1);
     await assert.rejects(run("gemini-omni-1.2-flash", 16), /3–15 whole seconds/);
-    await assert.rejects(run("gemini-omni-1.1-flash", 11), /3–10 whole seconds/);
+    await assert.rejects(run("gemini-omni-1.1-flash", 5), /Unknown video model/);
     assert.equal(calls, 1);
   });
 

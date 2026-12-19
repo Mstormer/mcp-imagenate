@@ -49,9 +49,9 @@ function json(body: unknown, status = 200): Response {
 }
 
 describe("createOmniVideoProvider", () => {
-  it("registers both Omni models with their duration limits", () => {
+  it("registers only Omni 1.2 with its duration limits", () => {
     const reg = createOmniVideoProvider("key");
-    assert.deepEqual(reg.models, { "gemini-omni-1.2-flash": "gemini-omni-1.2-flash", "gemini-omni-1.1-flash": "gemini-omni-1.1-flash" });
+    assert.deepEqual(reg.models, { "gemini-omni-1.2-flash": "gemini-omni-1.2-flash" });
     assert.equal(reg.maxDurationSecondsByModel?.["gemini-omni-1.2-flash"], 15);
     assert.equal(reg.minDurationSeconds, 3);
     assert.equal(reg.maxDurationSeconds, 10);

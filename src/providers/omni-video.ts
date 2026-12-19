@@ -175,8 +175,8 @@ export function createOmniVideoProvider(
 
   return {
     models: {
+      // 1.1 is left out: 1.2 is newer, about 30% cheaper per second and allows longer clips.
       "gemini-omni-1.2-flash": "gemini-omni-1.2-flash",
-      "gemini-omni-1.1-flash": "gemini-omni-1.1-flash",
     },
     generate,
     minDurationSeconds: OMNI_MIN_DURATION_SECONDS,

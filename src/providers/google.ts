@@ -35,11 +35,11 @@ type ContentPart =
   | { text: string }
   | { inlineData: { mimeType: string; data: string } };
 
+// Older models that cost the same as or more than nano-banana-3 (nano-banana-2,
+// 2.1 and pro) are left out on purpose: nano-banana-3 is the cheapest per image
+// at every resolution and the only one with 8K and transparent output.
 const models = {
-  "nano-banana-2": "gemini-3.1-flash-image-preview",
-  "nano-banana-2.1": "gemini-nano-banana-2.1",
   "nano-banana-3": "gemini-nano-banana-3",
-  "nano-banana-pro": "gemini-3-pro-image-preview",
 };
 
 const modelCapabilities: NonNullable<ProviderRegistration["modelCapabilities"]> = {
